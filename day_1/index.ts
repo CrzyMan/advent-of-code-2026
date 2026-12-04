@@ -5,7 +5,7 @@ const id_list = ids_string
 
 // Get the 3 most common ids, then multiply them together
 
-const PERFORMANCE_CHECK_ITERATIONS = 10_000;
+const PERFORMANCE_CHECK_ITERATIONS = 0;
 
 export function attempt_1(id_list: Array<number>): number {
 	const count_map = new Map<number, number>();
@@ -156,3 +156,32 @@ end  = performance.now();
 console.log(`Attempt 4 Time: ${end - start}ms`); // ~466ms @ 10k iters
 
 // Yep, a bit slower
+
+// Okay, now part two. Get the lower ones.
+// Run it in reverse
+// BAH! First attempt was wrong
+// Okay, okay, I got overzealous. Just "bubble up" the smallest one. Same idea but `<` instead of `>`
+export function part_2(id_list: Array<number>): number {
+	const count_map = new Map<number, number>();
+	for (let id of id_list){
+		const new_count = (count_map.get(id) ?? 0) + 1;
+		count_map.set(id, new_count);
+	}
+
+	const id_count_pair_list = [...count_map.entries()];
+	for (let sweeps of [1,2,3]){
+		for (let idx = 0; idx < id_count_pair_list.length - 1; idx++){
+			const left = id_count_pair_list[idx] as Pair;
+			const right = id_count_pair_list[idx+1] as Pair;
+			if (left[PAIR_COUNT] < right[PAIR_COUNT]){
+				id_count_pair_list[idx] = right;
+				id_count_pair_list[idx+1] = left;
+			}
+		}
+	}
+
+	// @ts-expect-error shhhhhh it'll have at least 3 elements, I promise
+	return id_count_pair_list.at(-1)[PAIR_ID] * id_count_pair_list.at(-2)[PAIR_ID] * id_count_pair_list.at(-3)[PAIR_ID]
+}
+
+console.log(`Part 2: `, part_2(id_list));

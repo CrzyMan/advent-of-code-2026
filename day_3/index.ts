@@ -182,7 +182,7 @@ Part of me really wants to use irrational numbers for this rotation...
 Okay, the limits and assumptions
 
 Assume:
-	dx >= 0
+	dx >= 0 // THIS WAS WRONG GAHHHH
 	dy >= 0
 	dx + dy > 0
 
@@ -243,6 +243,9 @@ Limits:
 
 # First submission
 2208 was too high. I bet I'm doing some double counting. I'll need to compare against the other tests. I only added the first ones. Oops.
+
+# Second submission
+1862 was it. Yeah. I let dx = 0 and that's the same as a 90deg rotation.
 */
 
 function part_two(sheet_str: string): number {
@@ -260,7 +263,7 @@ function part_two(sheet_str: string): number {
 			// Min dx
 			// 	0
 			// 	dy - x
-			const min_min_dx = 0;
+			const min_min_dx = 1;
 			// Max dx
 			// 	grid_dim - x
 			// 	grid_dim - y - dy
@@ -342,5 +345,23 @@ expect(part_two(`
 ..#....
 ....#..
 `)).toBe(6);
+
+expect(part_two(`
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+`)).toBe(5)
+
+expect(part_two(`
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+`)).toBe(196)
 
 console.log("PART TWO: ",part_two(puzzle_input_string));

@@ -28,6 +28,11 @@ For every substring size (m), up to the length of the code (l)
 
 Short strings, so I'm really not worried about how poorly this scales on a per-code basis
 
+Another way to put this is to pick a window size and keep sliding it over the code by one "window" at a time.
+  If the code has a character where the window doesn't, add it to the window.
+  If the code and the window don't match, try the next window size
+  If you get to the end and there was never a mismatch, your filled window is your sequence.
+
 # First submission
 13,364 -> too high... I'll log out some samples... 
 Input codes have \r which means the file had \r\n and I expected \n. All good. Just trim and filter each code to be safe.
@@ -130,6 +135,30 @@ console.log('PART ONE: ', part_one(input_string));
 
 /*
 
+88888888ba                                   888888888888                            
+88      "8b                         ,d            88                                 
+88      ,8P                         88            88                                 
+88aaaaaa8P' ,adPPYYba, 8b,dPPYba, MM88MMM         88 8b      db      d8  ,adPPYba,   
+88""""""'   ""     `Y8 88P'   "Y8   88            88 `8b    d88b    d8' a8"     "8a  
+88          ,adPPPPP88 88           88            88  `8b  d8'`8b  d8'  8b       d8  
+88          88,    ,88 88           88,           88   `8bd8'  `8bd8'   "8a,   ,a8"  
+88          `"8bbdP"Y8 88           "Y888         88     YP      YP      `"YbbdP"'   
 
+LOL, okay, now the string is long. Same as part one but, instead of it's actually just one big long code...
+We'll see how my algo does... HA! 5.3s! Sheeesh. I mean, it's basically what I expected 😅
+
+# First Submission
+1532 -> Got it! Woo!
 
 */
+
+function part_two(raw_code: string){
+	let whole_code = raw_code.replaceAll(/\s/g, ""); // easier than splitting it up XD
+	let min_sequence = get_min_sequence(whole_code);
+	return min_sequence.length;
+}
+
+const start = performance.now();
+console.log("PART TWO: ", part_two(input_string));
+const end = performance.now();
+console.log("  duration (ms): ", (end - start));

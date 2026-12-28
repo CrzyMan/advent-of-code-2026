@@ -18,3 +18,9 @@ I chose to have this repo be AI:0[^AI0] because I want it to represent *me*, not
 I admit that it will make a small handful of things a bit more tedious to write, but I know plenty of keyboard shortcuts to make that easier.
 
 [^AI0]: `AI:0` comes from the AI permissions/usage framework, [`0rwx`](https://0rwx.com/). The zero means that AI has zero permissions to the material. It can neither read from, write to, nor execute it. That still allows for AI usage outside of the material, though.
+
+## Some Thoughts
+
+I think it's kind of neat to see how I change up my process as I go through each day.
+
+I started off exporting un-consumed functions, then I started putting in tests and using the `--watch` flag to keep testing.

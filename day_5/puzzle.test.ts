@@ -1,5 +1,5 @@
 import type { Command, SolutionSpace } from './index';
-import { generate_solution_space, part_one, COMMAND_LIST, run_chain } from './index';
+import { generate_solution_space, part_one, COMMAND_LIST, run_chain, part_two } from './index';
 
 import { describe, expect, it } from 'bun:test';
 
@@ -53,7 +53,7 @@ const test_command_list: Array<Command> = [
 	},
 ];
 
-const test_solution_space: SolutionSpace = {
+const part_one_solution_space: SolutionSpace = {
 	'0': [],
 	'1': ['[9]','[oct]','[bksp]'],
 	'2': ['[9]','[/2]','[/2]'],
@@ -77,10 +77,11 @@ const test_solution_space: SolutionSpace = {
 	'891': ['[9]','[9]','[*9]'],
 	'999': ['[9]','[9]','[9]'],
 };
-const test_solution_sum = 4268;
+const part_one_solution_sum = 4268;
+const part_two_solution_sum = 35332647;
 
 describe('solution space generation', () => {
-	it('should match', () => {
+	it('should match part one example', () => {
 		/*
 		This is failing because it's not using 'bksp' at all... why?...
 		Oh, `.substring(start, end)` doesn't do -1 like `slice` does... sheesh. Switching over to `.slice(0,-1)` instead
@@ -90,7 +91,12 @@ describe('solution space generation', () => {
 		const sp = generate_solution_space(test_command_list);
 		const sum_guess = part_one(test_command_list);
 
-		expect(Object.keys(sp)).toEqual(Object.keys(test_solution_space));
-		expect(sum_guess).toBe(test_solution_sum);
-	})
-})
+		expect(Object.keys(sp)).toEqual(Object.keys(part_one_solution_space));
+		expect(sum_guess).toBe(part_one_solution_sum);
+	});
+
+	it('should match part two example', () => {
+		expect(part_two(test_command_list)).toBe(part_two_solution_sum);
+	});
+});
+

@@ -242,8 +242,62 @@ a88aaaa8P' .d8888b. 88d888b. d8888P       88    dP  dP  dP .d8888b.
  88        88.  .88 88         88         88    88.88b.88' 88.  .88 
  dP        `88888P8 dP         dP         dP    8888P Y8P  `88888P' 
                                                                     
-Part Two
+# Part Two
 
+## My Summary
 
+The value can have 4 digits. Commands that would have 5 digits don't work.
+Find all of the numbers that can be generated, and then find their sum.
+
+## First Attempt
+
+Basically the same as the first attempt for part one, but with a limit on the key instead of the chain length
+
+### Submissions
+
+#### 40091834
+
+That was it! Woo!
 
 */
+
+export function part_two(command_list: Array<Command>): number {
+	const sp = generate_solution_space_with_limit(command_list, 4);
+	let sum = 0;
+	for (let r of Object.keys(sp)){
+		sum += Number(r);
+	}
+	return sum;
+}
+console.log("PART TWO: ", part_two(COMMAND_LIST));
+
+/**
+ * Borrowing from first attempt because second attempt was hard coded number of steps. This is better for a result length limit
+ */
+export function generate_solution_space_with_limit(command_list: Array<Command>, digit_count_limit: number): SolutionSpace{
+	const solution_space: SolutionSpace = {
+		'0': [],
+	};
+
+	const space_key_queue = ['0'];
+	let next_space_key: string | undefined;
+
+	const ITERATION_LIMIT = 1_000_000; // arbitrarily large limit
+	let iteration_count = 0;
+
+	while ((next_space_key = space_key_queue.shift())){
+		if (iteration_count++ > ITERATION_LIMIT) throw "AHHH!!! INIFINITE LOOP!!! (probably)";
+		let chain_so_far = solution_space[next_space_key] ?? [];
+		for (let command_candidate of command_list){
+			let next_key = command_candidate.exec(next_space_key);
+			
+			if (next_key.length > digit_count_limit){ continue; }
+			if (next_key in solution_space){ continue; }
+
+			solution_space[next_key] = [...chain_so_far, command_candidate.toString()];
+			space_key_queue.push(next_key);
+		}
+	}
+
+	return solution_space;
+}

@@ -23,4 +23,4 @@ I admit that it will make a small handful of things a bit more tedious to write,
 
 I think it's kind of neat to see how I change up my process as I go through each day.
 
-I started off exporting un-consumed functions, then I started putting in tests and using the `--watch` flag to keep testing.
+I started off exporting un-consumed functions, then I started putting in tests and running them with commands like `bun test --watch day_5`.

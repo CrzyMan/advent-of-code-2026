@@ -92,7 +92,7 @@ That was it :)
 
 */
 
-import { match } from '../utils';
+import { match, pipe } from '../utils';
 
 type EquationDefinition = {
 	target: {token: string; };
@@ -187,6 +187,8 @@ export function parse_BETWEEN_to_equation(line: string): Array<EquationDefinitio
 }
 
 export function calculate_token_value(equation_map: Map<string, EquationDefinition>, current_token: string, depth = 0): number {
+	let indent_prefix = Array(depth).fill('  ').join('');
+	// console.log(`${indent_prefix}Calculating token "${current_token}"`);
 	// result = constant - SUM_sources(calculate_token_value(source) * multiplier)
 	const current_equation = equation_map.get(current_token);
 	if (!current_equation) {
@@ -202,7 +204,8 @@ export function calculate_token_value(equation_map: Map<string, EquationDefiniti
 	return result
 }
 
-export function lines_to_equation_matrix_info(lines: string): Vector {
+// HAH!, I had a feeling they'd ask for another token and that I'd need to pass it in
+export function calculate_token_value_from_lines(lines: string, token: string): Vector {
 	let equation_map = new Map<string, EquationDefinition>();
 	lines
 		.split('\n')
@@ -211,8 +214,155 @@ export function lines_to_equation_matrix_info(lines: string): Vector {
 		.map(line_to_equation_definitions)
 		.flat()
 		.forEach(eq => equation_map.set(eq.target.token, eq));
-	let x = calculate_token_value(equation_map, 'SHOVEL_x');
-	let y = calculate_token_value(equation_map, 'SHOVEL_y');
+	let x = calculate_token_value(equation_map, `${token}_x`);
+	let y = calculate_token_value(equation_map, `${token}_y`);
 
 	return { x, y };
+}
+
+/*
+
+ 888888ba                      dP      d888888P                     
+ 88    `8b                     88         88                        
+a88aaaa8P' .d8888b. 88d888b. d8888P       88    dP  dP  dP .d8888b. 
+ 88        88'  `88 88'  `88   88         88    88  88  88 88'  `88 
+ 88        88.  .88 88         88         88    88.88b.88' 88.  .88 
+ dP        `88888P8 dP         dP         dP    8888P Y8P  `88888P' 
+                                                                    
+                                                                    
+Part Two
+
+Where is the "X"?
+
+I should be able to just plug that in.
+
+... It's saying 0,0 and that isn't correct... Ah, looking at the actual input, it defines it as equal to another token....
+
+wait... would that have been handled by the linear algebra?!?!?
+
+... there's only **one** way to know... :cry:
+
+again from earlier
+From: https://www.geeksforgeeks.org/maths/solve-systems-of-equations-using-matrices/
+
+Matrix Form:
+```
+A=[[3,2],[1,−1]]
+B=[[x],[y]]
+C=[[6],[4]]
+```
+such that $A\timesB = C$
+
+Compute $B = A^{-1}\timesC$
+
+... still not working...
+I'll chase this down manually
+
+```
+X is between WPFVPJ and WQRH
+```
+Can't find values for any of those
+
+```
+X is between WPFVPJ and WQRH
+BBPB is between WPFVPJ and WQRH
+```
+So X = BBPB
+
+```
+NMFVVF is -31,+179 from BBPB
+```
+
+OOOOH okay it found NMFVVF at -31,179.... wait.... tell me it aint so... I'll go check 0,0
+
+phew... okay, it's not 0,0. Let's keep going
+
+```
+X is between WPFVPJ and WQRH
+BBPB is between WPFVPJ and WQRH
+NMFVVF is -31,+179 from BBPB
+NMFVVF is -31,+179 from HQTN
+JR is +59,+40 from HQTN
+HNMW is -134,-66 from JR
+HNMW is between CTBGHR and FR
+```
+
+X = BBPB
+BBPB = HQTN
+
+To the subreddit to see what the heck is going on!
+
+Ah, yeah, the whole thing where I need to combine equations... I think I can do that...
+*/
+
+import * as math from 'mathjs';
+
+export function calculate_token_value_from_lines_with_linear_algebra(lines: string, token: string): Vector {
+	let equations_map = new Map<string, Array<EquationDefinition>>();
+	let equations = lines
+		.split('\n')
+		.map(l => l.trim())
+		.filter(l => l)
+		.map(line_to_equation_definitions)
+		.flat();
+	equations
+		.forEach(eq => equations_map.set(eq.target.token, [...(equations_map.get(eq.target.token) ?? []),eq]));
+
+	let equation_map = new Map<string, EquationDefinition>();
+	for (let eq_list of equations_map.values()){
+		let new_equation = eq_list[0];
+		for (let eq_idx = 1; eq_idx < eq_list.length; eq_idx++){
+			let eq_to_merge = '';
+			// Eh... it's 11:30pm... I'm tired grandpa
+		}
+
+	}
+
+	let size = equations.length;
+
+	let equation_list = equations;
+	let token_list = equation_list.map(e => e.target.token);
+
+	let A_array = Array(size).fill(0).map(() => Array(size).fill(0).map(() => 0));
+	let C_array = Array(size).fill(0).map(() => [0]);
+
+	equation_list.forEach((equation, target_idx) => {
+		// @ts-expect-error it's fine, chill
+		A_array[target_idx][target_idx] = 1;
+		// @ts-expect-error it's fine, chill
+		C_array[target_idx][0] = equation.constant;
+		for (let source of equation.sources){
+			let source_idx = token_list.indexOf(source.token);
+			if (source_idx === -1){
+				continue;
+				// throw `Couldn't find token "${equation.target.token}" `
+			}
+			// @ts-expect-error it's fine, chill
+			A_array[target_idx][source_idx] = source.multiplier;
+		}
+	})
+
+	if (A_array.length <= 10){
+		console.table(equation_list);
+		console.log(token_list);
+		console.table(A_array);
+		console.table(C_array);
+	}
+
+	let A_matrix = math.matrix(A_array);
+	let C_matrix = math.matrix(C_array);
+	let A_prime = math.inv(A_matrix);
+	let B_matrix = math.multiply(A_prime, C_matrix);
+
+	let token_values = pipe(
+		B_matrix
+		.toArray()
+		.flat()
+		.map((val, idx) => [token_list[idx], val]),
+		Object.fromEntries
+	);
+
+
+
+	return { x: token_values[`${token}_x`], y: token_values[`${token}_y`] };
 }

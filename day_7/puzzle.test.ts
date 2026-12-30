@@ -15,7 +15,7 @@ SHOVEL is at 10185,13797
 */
 
 import { expect, describe, it } from 'bun:test';
-import { line_to_equation_definitions, lines_to_equation_matrix_info } from '.';
+import { line_to_equation_definitions, calculate_token_value_from_lines, calculate_token_value_from_lines_with_linear_algebra } from '.';
 import { readFile } from 'node:fs/promises';
 
 describe('line_to_equation_definitions', () => {
@@ -51,7 +51,7 @@ describe('line_to_equation_definitions', () => {
 
 describe('lines_to_equation_matrix_info', () => {
 	it('should recursively calculate shovel value in part one example', () => {
-		expect(lines_to_equation_matrix_info(`
+		expect(calculate_token_value_from_lines(`
 			A is at 10606,13707
 			B is +17,-161 from A
 			C is -91,+60 from D
@@ -60,12 +60,49 @@ describe('lines_to_equation_matrix_info', () => {
 			SHOVEL is between F and C
 			F is at 9960,13817
 			D is between E and B
-		`)).toEqual({x: 10185, y: 13797})
+		`, 'SHOVEL')).toEqual({x: 10185, y: 13797})
 	});
 	it('should recursively calculate shovel value in part one example', async () => {
 		let input_text = await readFile('./day_7/puzzle_input.txt').then(r => r.toString());
-		let shovel_pos = lines_to_equation_matrix_info(input_text);
+		let shovel_pos = calculate_token_value_from_lines(input_text, "SHOVEL");
 		console.log(`PART ONE: ${shovel_pos.x},${shovel_pos.y}`);
+		expect(shovel_pos).not.toBeUndefined();
+	});
+	
+});
+
+describe('PART TWO', () => {
+	it('part one example with matrices', () => {
+		expect(calculate_token_value_from_lines_with_linear_algebra(`
+			A is at 10606,13707
+			B is +17,-161 from A
+			C is -91,+60 from D
+			E is at 10379,13888
+			G is +0,-0 from H
+			SHOVEL is between F and C
+			F is at 9960,13817
+			D is between E and B
+		`, 'SHOVEL')).toEqual({x: 10185, y: 13797})
+	});
+	it('calculate X value with matrices', async () => {
+		let input_text = await readFile('./day_7/puzzle_input.txt').then(r => r.toString());
+		let token_pos = calculate_token_value_from_lines_with_linear_algebra(input_text, "CTBGHR");
+		console.log(`PART TWO: ${token_pos.x},${token_pos.y}`);
+		expect(token_pos).not.toBeUndefined();
+	});
+	it('Example from the internet', () => {
+		expect(calculate_token_value_from_lines_with_linear_algebra(`
+			A is at 0,0
+			D is at 2,0
+			A is between B and C
+			D is between B and E
+			C is between D and E
+		`, "D")).toEqual({x: 2, y: 0});
+	});
+	it('should recursively calculate stuff', async () => {
+		let input_text = await readFile('./day_7/puzzle_input.txt').then(r => r.toString());
+		let shovel_pos = calculate_token_value_from_lines(input_text, "HQTN");
+		console.log(`PART TWO (recurse): ${shovel_pos.x},${shovel_pos.y}`);
 		expect(shovel_pos).not.toBeUndefined();
 	});
 })

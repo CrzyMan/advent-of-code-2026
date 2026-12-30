@@ -12,3 +12,18 @@ export function pipe(val: unknown, ...funcs: Array<(arg: unknown) => unknown>): 
 	}
 	return result;
 }
+
+export function maybe_execute(maybe_function: unknown, ...args: unknown[]){
+	if (typeof(maybe_function) === 'function'){
+		return maybe_function(...args)
+	}
+	return maybe_function;
+}
+
+export function match<T>(target: T, matcher_list: Array<[boolean | ((arg: T) => boolean), unknown]>): unknown {
+	for (let [condition, result] of matcher_list){
+		if (maybe_execute(condition, target)){
+			return result;
+		}
+	}
+}

@@ -1,0 +1,71 @@
+/*
+
+A is at 10606,13707
+B is +17,-161 from A
+C is -91,+60 from D
+E is at 10379,13888
+G is +0,-0 from H
+SHOVEL is between F and C
+F is at 9960,13817
+D is between E and B
+
+// Therefore
+SHOVEL is at 10185,13797
+
+*/
+
+import { expect, describe, it } from 'bun:test';
+import { line_to_equation_definitions, lines_to_equation_matrix_info } from '.';
+import { readFile } from 'node:fs/promises';
+
+describe('line_to_equation_definitions', () => {
+	it('should be able to parse each line type', () => {
+		expect(
+			line_to_equation_definitions('A is at 10606,13707')
+		).toEqual(
+			[
+				{target: {token: 'A_x'}, sources: [], constant: 10606},
+				{target: {token: 'A_y'}, sources: [], constant: 13707},
+			]
+		);
+
+		expect(
+			line_to_equation_definitions('B is +17,-161 from A')
+		).toEqual(
+			[
+				{target: {token: 'B_x'}, sources: [{token: 'A_x', multiplier: -1}], constant: 17},
+				{target: {token: 'B_y'}, sources: [{token: 'A_y', multiplier: -1}], constant: -161},
+			]
+		);
+
+		expect(
+			line_to_equation_definitions('D is between E and B')
+		).toEqual(
+			[
+				{target: {token: 'D_x'}, sources: [{token: 'E_x', multiplier: -0.5}, {token: 'B_x', multiplier: -0.5}], constant: 0},
+				{target: {token: 'D_y'}, sources: [{token: 'E_y', multiplier: -0.5}, {token: 'B_y', multiplier: -0.5}], constant: 0},
+			]
+		);
+	});
+});
+
+describe('lines_to_equation_matrix_info', () => {
+	it('should recursively calculate shovel value in part one example', () => {
+		expect(lines_to_equation_matrix_info(`
+			A is at 10606,13707
+			B is +17,-161 from A
+			C is -91,+60 from D
+			E is at 10379,13888
+			G is +0,-0 from H
+			SHOVEL is between F and C
+			F is at 9960,13817
+			D is between E and B
+		`)).toEqual({x: 10185, y: 13797})
+	});
+	it('should recursively calculate shovel value in part one example', async () => {
+		let input_text = await readFile('./day_7/puzzle_input.txt').then(r => r.toString());
+		let shovel_pos = lines_to_equation_matrix_info(input_text);
+		console.log(`PART ONE: ${shovel_pos.x},${shovel_pos.y}`);
+		expect(shovel_pos).not.toBeUndefined();
+	});
+})

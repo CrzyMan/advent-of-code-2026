@@ -27,3 +27,34 @@ export function match<T>(target: T, matcher_list: Array<[boolean | ((arg: T) => 
 		}
 	}
 }
+
+/**
+ * It's like reduce, but you start "one in".
+ * 
+ * The first call of the folder function passes the item in the `0` index as the `accumulator` and the item in the `1` index as the `next_item`.
+ * 
+ * Use `to_fold` if you want this function without mutating the existing data
+ */
+export function fold<T>(list: T[], folder: (accumulator: T | undefined, next_item: T | undefined, item_index: number, whole_list: T[]) => T): T {
+	let idx = 0;
+	let acc = list[idx];
+	for (idx=1; idx < list.length; idx++){
+		acc = folder(acc, list[idx], idx, list);
+	}
+	return acc as T;
+}
+
+/**
+ * It's like reduce, but you start "one in". It clones the array you give it and then runs on that clone.
+ * 
+ * The first call of the folder function passes the item in the `0` index as the `accumulator` and the item in the `1` index as the `next_item`.
+ */
+export function to_fold<T>(list: T[], folder: (accumulator: T, next_item: T, item_index: number, whole_list: T[]) => T): T {
+	list = structuredClone(list);
+	let idx = 0;
+	let acc = list[idx];
+	for (idx=1; idx < list.length; idx++){
+		acc = folder(acc as T, list[idx] as T, idx, list);
+	}
+	return acc as T;
+}

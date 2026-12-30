@@ -92,10 +92,10 @@ That was it :)
 
 */
 
-import { match, pipe } from '../utils';
+import { fold, match, pipe, to_fold } from '../utils';
 
 type EquationDefinition = {
-	target: {token: string; };
+	target: {token: string; multiplier: number;};
 	sources: Array<{ token: string; multiplier: number; }>;
 	constant: number;
 }
@@ -123,12 +123,12 @@ export function parse_AT_to_equation(line: string): Array<EquationDefinition> {
 	const [x = NaN, y = NaN] = position.split(',').map(Number);
 	return [
 		{
-			target: { token: `${token_base}_x` },
+			target: { token: `${token_base}_x`, multiplier: 1 },
 			sources: [],
 			constant: x
 		},
 		{
-			target: { token: `${token_base}_y` },
+			target: { token: `${token_base}_y`, multiplier: 1 },
 			sources: [],
 			constant: y
 		},
@@ -145,41 +145,92 @@ export function parse_FROM_to_equation(line: string): Array<EquationDefinition> 
 	const [delta = "", source_base = ""] = rest.split(' from ');
 	const [dx = NaN, dy = NaN] = delta.split(',').map(Number);
 	return [
+		// Main target equation
 		{
-			target: { token: `${token_base}_x` },
+			target: { token: `${token_base}_x`, multiplier: 1 },
 			sources: [{token: `${source_base}_x`, multiplier: -1}],
 			constant: dx
 		},
 		{
-			target: { token: `${token_base}_y` },
+			target: { token: `${token_base}_y`, multiplier: 1 },
 			sources: [{token: `${source_base}_y`, multiplier: -1}],
+			constant: dy
+		},
+
+		// Extra source equations in case they aren't a target elsewhere
+		{
+			target: {token: `${source_base}_x`, multiplier: -1},
+			sources: [{ token: `${token_base}_x`, multiplier: 1 }],
+			constant: dx
+		},
+		{
+			target: {token: `${source_base}_y`, multiplier: -1},
+			sources: [{ token: `${token_base}_y`, multiplier: 1 }],
 			constant: dy
 		},
 	];
 }
 
 /*
-{T} is between {S1} and {S2} =>
-	1*T_x + (-0.5)*S1_x + (-0.5)*S2_x = 0
-	1*T_y + (-0.5)*S1_y + (-0.5)*S2_y = 0
+{T} is between {A} and {B} =>
+	1*T_x + (-0.5)*A_x + (-0.5)*B_x = 0
+	1*T_y + (-0.5)*A_y + (-0.5)*B_y = 0
+
 */
 export function parse_BETWEEN_to_equation(line: string): Array<EquationDefinition> {
 	const [token_base = "", rest = ""] = line.split(' is between ');
 	const [source_1_base = "", source_2_base = ""] = rest.split(' and ');
 	return [
+		// Main target equation
 		{
-			target: { token: `${token_base}_x` },
+			target: { token: `${token_base}_x`, multiplier: 2 },
 			sources: [
-				{token: `${source_1_base}_x`, multiplier: -0.5},
-				{token: `${source_2_base}_x`, multiplier: -0.5},
+				{token: `${source_1_base}_x`, multiplier: -1},
+				{token: `${source_2_base}_x`, multiplier: -1},
 			],
 			constant: 0
 		},
 		{
-			target: { token: `${token_base}_y` },
+			target: { token: `${token_base}_y`, multiplier: 2 },
 			sources: [
-				{token: `${source_1_base}_y`, multiplier: -0.5},
-				{token: `${source_2_base}_y`, multiplier: -0.5},
+				{token: `${source_1_base}_y`, multiplier: -1},
+				{token: `${source_2_base}_y`, multiplier: -1},
+			],
+			constant: 0
+		},
+
+		// Extra source equations in case they aren't a target elsewhere
+		{
+			target: {token: `${source_1_base}_x`, multiplier: -1},
+			sources: [
+				{ token: `${token_base}_x`, multiplier: 2 },
+				{token: `${source_2_base}_x`, multiplier: -1},
+			],
+			constant: 0
+		},
+		{
+			target: {token: `${source_1_base}_y`, multiplier: -1},
+			sources: [
+				{ token: `${token_base}_y`, multiplier: 2 },
+				{token: `${source_2_base}_y`, multiplier: -1},
+			],
+			constant: 0
+		},
+
+		// Extra source equations in case they aren't a target elsewhere
+		{
+			target: {token: `${source_2_base}_x`, multiplier: -1},
+			sources: [
+				{token: `${source_1_base}_x`, multiplier: -1},
+				{ token: `${token_base}_x`, multiplier: 2 },
+			],
+			constant: 0
+		},
+		{
+			target: {token: `${source_2_base}_y`, multiplier: -1},
+			sources: [
+				{token: `${source_1_base}_y`, multiplier: -1},
+				{ token: `${token_base}_y`, multiplier: 2 },
 			],
 			constant: 0
 		},
@@ -297,63 +348,83 @@ Ah, yeah, the whole thing where I need to combine equations... I think I can do 
 
 import * as math from 'mathjs';
 
+export function merge_equations(equation_list: Array<EquationDefinition>): EquationDefinition {
+	return to_fold(equation_list, (acc, eq) => {
+		acc.target.multiplier += eq.target.multiplier;
+		acc.constant += eq.constant;
+		for (let eq_source of eq.sources){
+			let acc_source = acc.sources.find(s => s.token === eq_source.token);
+			if (acc_source){
+				acc_source.multiplier += eq_source.multiplier;
+				continue;
+			}
+			acc.sources.push(eq_source);
+		}
+		return acc;
+	});
+}
+
 export function calculate_token_value_from_lines_with_linear_algebra(lines: string, token: string): Vector {
-	let equations_map = new Map<string, Array<EquationDefinition>>();
+	console.log("creating equations");
 	let equations = lines
 		.split('\n')
 		.map(l => l.trim())
 		.filter(l => l)
 		.map(line_to_equation_definitions)
 		.flat();
-	equations
-		.forEach(eq => equations_map.set(eq.target.token, [...(equations_map.get(eq.target.token) ?? []),eq]));
+	
+	let target_equation_lists_map = Object.groupBy(equations, (eq) => eq.target.token);
 
-	let equation_map = new Map<string, EquationDefinition>();
-	for (let eq_list of equations_map.values()){
-		let new_equation = eq_list[0];
-		for (let eq_idx = 1; eq_idx < eq_list.length; eq_idx++){
-			let eq_to_merge = '';
-			// Eh... it's 11:30pm... I'm tired grandpa
-		}
+	let combined_equations_list = Object.values(target_equation_lists_map)
+		.filter(l => l !== undefined)
+		.map(merge_equations);
 
-	}
+	let size = combined_equations_list.length;
 
-	let size = equations.length;
-
-	let equation_list = equations;
-	let token_list = equation_list.map(e => e.target.token);
+	let token_list = [...new Set(combined_equations_list
+		.map(e => [e.target.token, ...e.sources.map(s => s.token)])
+		.flat()).values()];
 
 	let A_array = Array(size).fill(0).map(() => Array(size).fill(0).map(() => 0));
 	let C_array = Array(size).fill(0).map(() => [0]);
-
-	equation_list.forEach((equation, target_idx) => {
+	
+	console.log("filling matrices");
+	combined_equations_list.forEach((equation, target_idx) => {
 		// @ts-expect-error it's fine, chill
-		A_array[target_idx][target_idx] = 1;
+		A_array[target_idx][target_idx] = equation.target.multiplier;
 		// @ts-expect-error it's fine, chill
 		C_array[target_idx][0] = equation.constant;
 		for (let source of equation.sources){
 			let source_idx = token_list.indexOf(source.token);
 			if (source_idx === -1){
-				continue;
-				// throw `Couldn't find token "${equation.target.token}" `
+				// continue;
+				throw `Couldn't find token "${equation.target.token}" `
 			}
 			// @ts-expect-error it's fine, chill
 			A_array[target_idx][source_idx] = source.multiplier;
 		}
 	})
 
-	if (A_array.length <= 10){
-		console.table(equation_list);
+	if (A_array.length <= 20){
+		console.table(combined_equations_list);
 		console.log(token_list);
 		console.table(A_array);
 		console.table(C_array);
 	}
 
+	console.log("creating matrices");
 	let A_matrix = math.matrix(A_array);
+	console.log(`  > A${A_matrix.size()}`)
 	let C_matrix = math.matrix(C_array);
+	console.log(`  > C${C_matrix.size()}`)
+
+	console.log("calculating inverse of A");
 	let A_prime = math.inv(A_matrix);
+	
+	console.log("calculating answer")
 	let B_matrix = math.multiply(A_prime, C_matrix);
 
+	console.log("converting answer to object");
 	let token_values = pipe(
 		B_matrix
 		.toArray()
